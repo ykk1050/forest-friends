@@ -12,7 +12,7 @@
     #poses button { font: inherit; font-size: 17px; font-weight: 800; padding: 8px 14px; border-radius: 12px; border: 3px solid #e8d9b8; background: #fffdf6; cursor: pointer; }
     #poses button.on { border-color: #ff8a3d; background: #fff1e4; }
   </style>
-  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three-addons/" } }</script>
 </head>
 <body>
   <div id="poses">
@@ -25,7 +25,9 @@
   <div id="names"><span>🐻 곰</span><span>🐰 토끼</span><span>🦊 여우</span><span>🐼 판다</span><span>🐧 펭귄</span><span>🦉 선생님</span></div>
   <script type="module">
     import * as THREE from 'three';
-    import { makeAnimal } from '/js/animals.js';
+    import { makeAnimal, loadAnimalModels, LOOK } from '/js/animal-models.js';
+    await loadAnimalModels();
+    const tuneKind = new URLSearchParams(location.search).get('tune');   // ?tune=fox → 그 동물만 크게 보고 눈·목도리 위치를 슬라이더로 맞춘다
     import { COLORS } from '/shared/constants.js';
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -40,14 +42,31 @@
     sun.position.set(-4, 8, 6); sun.castShadow = true; scene.add(sun);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), new THREE.MeshLambertMaterial({ color: 0x8fd16a }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-    const kinds = ['bear', 'rabbit', 'fox', 'panda', 'penguin', 'owl'];
-    const list = kinds.map((k, i) => {
-      const a = makeAnimal(k, COLORS[i]);
-      a.root.position.x = (i - 2.5) * 1.35;
-      a.root.rotation.y = -Math.PI / 2 + 0.5;   // 카메라 쪽으로
+    const kinds = tuneKind ? [tuneKind] : ['bear', 'rabbit', 'fox', 'panda', 'penguin', 'owl'];
+    const place = (a, i) => {
+      a.root.position.x = tuneKind ? 0 : (i - 2.5) * 1.35;
+      a.root.rotation.y = -Math.PI / 2 + (tuneKind ? 0.35 : 0.5);   // 카메라 쪽으로
       scene.add(a.root);
       return a;
-    });
+    };
+    const list = kinds.map((k, i) => place(makeAnimal(k, COLORS[['bear', 'rabbit', 'fox', 'panda', 'penguin', 'owl'].indexOf(k)]), i));
+    if (tuneKind) {
+      cam.position.set(0, 1.6, 4.6); cam.lookAt(0, 0.95, 0);
+      const L = LOOK[tuneKind];
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:8px;top:60px;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;font:13px sans-serif';
+      const rows = [['눈 높이', 'eye', 'y', 0, 0.5, 0.005], ['눈 앞뒤', 'eye', 'z', 0, 0.5, 0.005], ['눈 간격', 'eye', 'x', 0.02, 0.3, 0.005], ['눈 크기', 'eye', 'r', 0.01, 0.15, 0.002], ['목도리 높이', 'scarf', 'y', -0.3, 0.3, 0.005], ['목도리 크기', 'scarf', 'r', 0.05, 0.4, 0.005], ['목도리 굵기', 'scarf', 't', 0.01, 0.1, 0.002]];
+      const out = document.createElement('div'); out.style.cssText = 'margin-top:6px;font:12px monospace;white-space:pre';
+      const show = () => { out.textContent = JSON.stringify({ eye: L.eye, scarf: L.scarf }); };
+      const rebuild = () => { scene.remove(list[0].root); list[0] = place(makeAnimal(tuneKind, COLORS[0]), 0); show(); };
+      rows.forEach(([name, grp, key, min, max, step]) => {
+        const lab = document.createElement('label'); lab.style.display = 'block';
+        const inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = L[grp][key]; inp.style.cssText = 'width:200px;vertical-align:middle';
+        inp.addEventListener('input', () => { L[grp][key] = +inp.value; rebuild(); });
+        lab.append(name + ' ', inp); box.append(lab);
+      });
+      box.append(out); document.body.append(box); show();
+    }
     // 자세 버튼: 걷기·밀기·동동은 계속, 부딪힘·깡충은 한 번
     let pose = 'walk';
     document.querySelectorAll('#poses button').forEach((b) => b.addEventListener('click', () => {

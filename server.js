@@ -13,6 +13,8 @@ const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/shared', express.static(path.join(__dirname, 'shared')));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
+// 3D 모델(GLB)을 읽는 로더와 뼈대 복제 도구 (three.js 예제 모듈, MIT)
+app.use('/vendor/three-addons', express.static(path.join(__dirname, 'node_modules/three/examples/jsm')));
 app.get('/health', (_req, res) => res.send('ok'));   // 수업 전 서버 깨우기용
 // 출처 페이지(credits.html)에서 여는 라이선스 전문
 app.get('/THIRD-PARTY-NOTICES.txt', (_req, res) => res.type('text/plain; charset=utf-8').sendFile(path.join(__dirname, 'THIRD-PARTY-NOTICES.txt')));

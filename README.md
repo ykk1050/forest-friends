@@ -124,7 +124,7 @@ node scripts/load-30.mjs                               # 학생 30명 동시 접
 
 ## 라이선스 (무료·상업적 이용 근거)
 - Three.js, socket.io, Express — 모두 MIT: 무료, 상업적 이용 가능
-- 동물·소품 3D 모델, 효과음 — 외부 파일 없이 코드로 직접 만듦 → 저작권 문제 없음
+- 동물 6마리는 Tripo Studio(AI, 유료 플랜) 3D 모델 + 코드로 붙인 눈·목도리(출처: credits.html·THIRD-PARTY-NOTICES.txt 0번), 소품 3D 모델·효과음은 코드로 직접 만듦 → 저작권 문제 없음
 - 글꼴 'Jua' — SIL 오픈 폰트 라이선스(상업적 무료, Google Fonts), 인터넷이 없으면 시스템 글꼴
 
 ## 출처와 라이선스

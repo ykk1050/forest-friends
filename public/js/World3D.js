@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { makeAnimal, toon } from './animals.js';
+import { toon } from './animals.js';
+import { makeAnimal, modelsReady } from './animal-models.js';   // 3D 모델 동물 (모델이 없으면 코드 동물로 대신)
 import { SYMBOLS } from '/shared/levelkit.js';
 import { RULES, ANIMALS, TEACHER_ANIMAL, COLORS } from '/shared/constants.js';
 import {
@@ -600,7 +601,8 @@ export default class World3D {
     roster.forEach((r) => {
       keep.add(r.slot);
       let pl = this.players.get(r.slot);
-      if (pl && (pl.kind !== r.animal || pl.color !== r.color)) { this.scene.remove(pl.group); pl = null; }
+      // 종류·색이 바뀌었거나, 처음엔 코드 동물이었는데 모델이 뒤늦게 준비됐으면 새로 만든다
+      if (pl && (pl.kind !== r.animal || pl.color !== r.color || (!pl.glb && modelsReady()))) { this.scene.remove(pl.group); pl = null; }
       if (!pl) {
         const a = makeAnimal(r.animal, r.color);
         a.root.scale.setScalar(1.25);   // 맵 전체가 보이는 카메라라서 조금 크게
@@ -614,7 +616,7 @@ export default class World3D {
         arrow.rotation.x = Math.PI; arrow.position.y = 2.95;
         group.add(label, marker, arrow);
         this.scene.add(group);
-        pl = { group, animal: a, label, marker, arrow, kind: r.animal, color: r.color, target: null, face: 0, speed: 0, grab: false };
+        pl = { group, animal: a, label, marker, arrow, kind: r.animal, color: r.color, glb: modelsReady(), target: null, face: 0, speed: 0, grab: false };
         this.players.set(r.slot, pl);
       }
       const me = r.slot === mySlot;

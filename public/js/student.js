@@ -1,4 +1,6 @@
 import World3D from './World3D.js';
+import { loadAnimalModels } from './animal-models.js';
+loadAnimalModels();   // 동물 3D 모델을 미리 불러 둔다 (참가 화면에 있는 동안)
 import Controls from './Controls.js';
 import { Sfx } from './sfx.js';
 import { Bgm } from './bgm.js';
