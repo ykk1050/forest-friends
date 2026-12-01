@@ -37,6 +37,7 @@
     scene.background = new THREE.Color(0xbfe8ff);
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     cam.position.set(0, 3.4, 15); cam.lookAt(0, 0.9, 0);
+    if (new URLSearchParams(location.search).get('top')) { cam.position.set(0.0, 9, 5); cam.lookAt(0, 0.6, 0); }   // ?top=1 → 게임처럼 위에서 내려다보기
     scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.5));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.9);
     sun.position.set(-4, 8, 6); sun.castShadow = true; scene.add(sun);
@@ -52,6 +53,7 @@
     const list = kinds.map((k, i) => place(makeAnimal(k, COLORS[['bear', 'rabbit', 'fox', 'panda', 'penguin', 'owl'].indexOf(k)]), i));
     if (tuneKind) {
       cam.position.set(0, 1.6, 4.6); cam.lookAt(0, 0.95, 0);
+      if (new URLSearchParams(location.search).get('top')) { cam.position.set(1.2, 5.5, 1.2); cam.lookAt(0, 0.8, 0); }
       const L = LOOK[tuneKind];
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;left:8px;top:60px;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;font:13px sans-serif';

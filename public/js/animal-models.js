@@ -123,8 +123,8 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
     }
     if (zs.length) {
       const surf = Math.min(...zs) / H;                 // 두 눈 중 더 들어간 쪽 기준
-      const want = surf + e.r * 0.15;                    // 표면에 살짝만 묻히게(눈 중심)
-      if (Math.abs(want - e.z) < 0.15) e.z = Math.min(e.z, want);
+      const want = surf - e.r * 0.45;                   // 눈을 표면 안쪽으로 묻어 얇은 막처럼 보이게
+      if (Math.abs(want - e.z) < 0.15) e.z = want;
       if (window.__eyeDebug) console.log('눈 표면', kind, 'z 표면', surf.toFixed(3), '기존', look.eye.z, '→', e.z.toFixed(3));
     }
   } catch (err) { console.warn('눈 붙이기 실패', kind, err); }
