@@ -106,7 +106,28 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
 
   // 눈
   const eyes = [], shines = [], smiles = [];
-  const e = look.eye;
+  const e = { ...look.eye };
+  // 눈이 얼굴 앞에 떠 보이지 않게: 처음 자세에서 눈 자리 앞쪽에서 얼굴 표면까지 광선을 쏴서 표면에 붙인다
+  try {
+    model.updateMatrixWorld(true);
+    const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const ray = new THREE.Raycaster();
+    const wz = new THREE.Vector3(0, 0, 1).transformDirection(rig.matrixWorld);
+    const zs = [];
+    for (const side of [-1, 1]) {
+      const from = rig.localToWorld(new THREE.Vector3(side * e.x * H, e.y * H, H));
+      ray.set(from, wz.clone().negate());
+      ray.far = H * 1.5;
+      const hit = ray.intersectObjects(meshes, false)[0];
+      if (hit) zs.push(rig.worldToLocal(hit.point.clone()).z);
+    }
+    if (zs.length) {
+      const surf = Math.min(...zs) / H;                 // 두 눈 중 더 들어간 쪽 기준
+      const want = surf + e.r * 0.15;                    // 표면에 살짝만 묻히게(눈 중심)
+      if (Math.abs(want - e.z) < 0.15) e.z = Math.min(e.z, want);
+      if (window.__eyeDebug) console.log('눈 표면', kind, 'z 표면', surf.toFixed(3), '기존', look.eye.z, '→', e.z.toFixed(3));
+    }
+  } catch (err) { console.warn('눈 붙이기 실패', kind, err); }
   const smileMat = flat(look.whiteSmile ? 0xffffff : 0x1b1b1b);
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), flat(0x1b1b1b));
