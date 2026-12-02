@@ -15,12 +15,12 @@ const TARGET_H = 1.4;   // 코드 동물과 같은 키
 //  scarf: 목도리 높이(y)·고리 반지름(r)·굵기(t)
 //  hole: 구멍으로 안쪽 면이 보일 때 칠할 털 색(출력 색)
 export const LOOK = {
-  bear:    { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0xa8, 0x5f, 0x30] },
-  rabbit:  { eye: { x: 0.09, y: 0.17, z: 0.19, r: 0.034 }, scarf: { y: -0.02, r: 0.17, t: 0.04 }, hole: [0xf2, 0xee, 0xe8] },
-  fox:     { eye: { x: 0.13, y: 0.29, z: 0.27, r: 0.045 }, scarf: { y: 0.02, r: 0.2, t: 0.05 }, hole: [0xe0, 0x8a, 0x3a] },
-  panda:   { eye: { x: 0.12, y: 0.17, z: 0.25, r: 0.046 }, scarf: { y: -0.07, r: 0.2, t: 0.05 }, hole: [0xf2, 0xf2, 0xf2], whiteSmile: true },
-  penguin: { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0x2a, 0x35, 0x60] },
-  owl:     { eye: { x: 0.135, y: 0.27, z: 0.27, r: 0.046 }, scarf: { y: 0.0, r: 0.2, t: 0.045 },   hole: [0x6a, 0x3f, 0x2e], cap: { y: 0.46 } }
+  bear:    { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0xa8, 0x5f, 0x30], face: { ny: -0.085, nr: 0.04, nc: 0x2b1a14 } },
+  rabbit:  { eye: { x: 0.09, y: 0.17, z: 0.19, r: 0.034 }, scarf: { y: -0.02, r: 0.17, t: 0.04 }, hole: [0xf2, 0xee, 0xe8], face: { ny: -0.07, nr: 0.028, nc: 0xe9758f } },
+  fox:     { eye: { x: 0.13, y: 0.29, z: 0.27, r: 0.045 }, scarf: { y: 0.02, r: 0.2, t: 0.05 }, hole: [0xe0, 0x8a, 0x3a], face: { ny: -0.115, nr: 0.034, nc: 0x1f1512 } },
+  panda:   { eye: { x: 0.12, y: 0.17, z: 0.25, r: 0.046 }, scarf: { y: -0.07, r: 0.2, t: 0.05 }, hole: [0xf2, 0xf2, 0xf2], whiteSmile: true, face: { ny: -0.08, nr: 0.04, nc: 0x1f1f1f } },
+  penguin: { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0x2a, 0x35, 0x60], face: { ny: -0.07, nr: 0.05, nc: 0xff9a1f, beak: true } },
+  owl:     { eye: { x: 0.135, y: 0.27, z: 0.27, r: 0.046 }, scarf: { y: 0.0, r: 0.2, t: 0.045 },   hole: [0x6a, 0x3f, 0x2e], cap: { y: 0.46 }, face: { ny: -0.07, nr: 0.05, nc: 0xffb02e, beak: true } }
 };
 
 const cache = new Map();   // kind → { scene, clip, H, minY }
@@ -83,6 +83,8 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
     o.frustumCulled = false;   // 뼈로 움직이는 몸이 화면 끝에서 사라져 보이지 않게
     const mat = o.material.clone();
     mat.side = THREE.DoubleSide;
+    // 조명이 어두워 흰 털이 누렇고 칙칙해 보이지 않게: 색 그림을 살짝 스스로 빛나게 해서 밝게 (그림자 쪽도 덜 어두워짐)
+    if (mat.map) { mat.emissiveMap = mat.map; mat.emissive = new THREE.Color(0xffffff); mat.emissiveIntensity = 0.33; }
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uHole = { value: hole };
       sh.fragmentShader = 'uniform vec3 uHole;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'if (!gl_FrontFacing) gl_FragColor.rgb = uHole;\n#include <dithering_fragment>');
@@ -107,25 +109,25 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
   // 눈
   const eyes = [], shines = [], smiles = [];
   const e = { ...look.eye };
+  let surfZ = null;
   // 눈이 얼굴 앞에 떠 보이지 않게: 처음 자세에서 눈 자리 앞쪽에서 얼굴 표면까지 광선을 쏴서 표면에 붙인다
   try {
     model.updateMatrixWorld(true);
     const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
     const ray = new THREE.Raycaster();
     const wz = new THREE.Vector3(0, 0, 1).transformDirection(rig.matrixWorld);
-    const zs = [];
-    for (const side of [-1, 1]) {
-      const from = rig.localToWorld(new THREE.Vector3(side * e.x * H, e.y * H, H));
+    surfZ = (x, y) => {   // 머리뼈 기준 (x,y) 자리의 얼굴 표면 앞쪽 z (없으면 null)
+      const from = rig.localToWorld(new THREE.Vector3(x, y, H));
       ray.set(from, wz.clone().negate());
       ray.far = H * 1.5;
       const hit = ray.intersectObjects(meshes, false)[0];
-      if (hit) zs.push(rig.worldToLocal(hit.point.clone()).z);
-    }
+      return hit ? rig.worldToLocal(hit.point.clone()).z : null;
+    };
+    const zs = [-1, 1].map((side) => surfZ(side * e.x * H, e.y * H)).filter((z) => z !== null);
     if (zs.length) {
       const surf = Math.min(...zs) / H;                 // 두 눈 중 더 들어간 쪽 기준
       const want = surf - e.r * 0.05;                   // 눈을 표면 안쪽으로 묻어 얇은 막처럼 보이게
       if (Math.abs(want - e.z) < 0.15) e.z = want;
-      if (window.__eyeDebug) console.log('눈 표면', kind, 'z 표면', surf.toFixed(3), '기존', look.eye.z, '→', e.z.toFixed(3));
     }
   } catch (err) { console.warn('눈 붙이기 실패', kind, err); }
   const smileMat = flat(look.whiteSmile ? 0xffffff : 0x1b1b1b);
@@ -143,6 +145,29 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
     smile.position.set(side * e.x * H, e.y * H - e.r * H * 0.1, e.z * H + e.r * H * 0.4);
     smile.visible = false;
     smiles.push(smile); rig.add(smile);
+  }
+
+  // 코(또는 부리)와 입: 참고 그림에는 눈·코·입이 없어서 코드로 붙인다
+  const fc = look.face || { ny: -0.08, nr: 0.04, nc: 0x2b1a14 };
+  const fy = (e.y + fc.ny) * H, fr = fc.nr * H;
+  const fz = surfZ ? surfZ(0, fy) : null;
+  const faceZ = fz !== null ? fz : e.z * H;
+  if (fc.beak) {
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(fr * 0.8, fr * 1.5, 4), toon(fc.nc));
+    beak.rotation.x = Math.PI / 2; beak.rotation.z = Math.PI / 4;     // 앞(+z)을 향하게
+    beak.position.set(0, fy, faceZ + fr * 0.4);
+    rig.add(beak);
+  } else {
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), flat(fc.nc));
+    nose.scale.set(fr * 1.15, fr * 0.8, fr * 0.7);
+    nose.position.set(0, fy, faceZ - fr * 0.1);
+    rig.add(nose);
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 6, 14, Math.PI), flat(0x3a2418));
+    mouth.scale.setScalar(fr * 0.9);
+    mouth.rotation.z = Math.PI;                                          // 아래로 휜 웃는 입
+    const mz = surfZ ? surfZ(0, fy - fr * 1.6) : null;
+    mouth.position.set(0, fy - fr * 1.5, (mz !== null ? mz : faceZ) + fr * 0.1);
+    rig.add(mouth);
   }
 
   // 목도리 (자리 색)
