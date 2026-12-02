@@ -17,10 +17,10 @@ const TARGET_H = 1.4;   // 코드 동물과 같은 키
 export const LOOK = {
   bear:    { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0xa8, 0x5f, 0x30] },
   rabbit:  { eye: { x: 0.09, y: 0.17, z: 0.19, r: 0.034 }, scarf: { y: -0.02, r: 0.17, t: 0.04 }, hole: [0xf2, 0xee, 0xe8] },
-  fox:     { eye: { x: 0.09, y: 0.42, z: 0.27, r: 0.034 }, scarf: { y: 0.19, r: 0.17, t: 0.04 }, hole: [0xe0, 0x8a, 0x3a] },
+  fox:     { eye: { x: 0.13, y: 0.29, z: 0.27, r: 0.045 }, scarf: { y: 0.02, r: 0.2, t: 0.05 }, hole: [0xe0, 0x8a, 0x3a] },
   panda:   { eye: { x: 0.12, y: 0.17, z: 0.25, r: 0.046 }, scarf: { y: -0.07, r: 0.2, t: 0.05 }, hole: [0xf2, 0xf2, 0xf2], whiteSmile: true },
   penguin: { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0x2a, 0x35, 0x60] },
-  owl:     { eye: { x: 0.17, y: 0.33, z: 0.27, r: 0.05 },    scarf: { y: 0.10, r: 0.28, t: 0.05 },    hole: [0x6a, 0x3f, 0x2e], cap: { y: 0.62 } }
+  owl:     { eye: { x: 0.135, y: 0.27, z: 0.27, r: 0.046 }, scarf: { y: 0.0, r: 0.2, t: 0.045 },   hole: [0x6a, 0x3f, 0x2e], cap: { y: 0.46 } }
 };
 
 const cache = new Map();   // kind → { scene, clip, H, minY }
@@ -123,7 +123,7 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
     }
     if (zs.length) {
       const surf = Math.min(...zs) / H;                 // 두 눈 중 더 들어간 쪽 기준
-      const want = surf - e.r * 0.45;                   // 눈을 표면 안쪽으로 묻어 얇은 막처럼 보이게
+      const want = surf - e.r * 0.05;                   // 눈을 표면 안쪽으로 묻어 얇은 막처럼 보이게
       if (Math.abs(want - e.z) < 0.15) e.z = want;
       if (window.__eyeDebug) console.log('눈 표면', kind, 'z 표면', surf.toFixed(3), '기존', look.eye.z, '→', e.z.toFixed(3));
     }
