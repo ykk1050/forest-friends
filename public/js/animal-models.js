@@ -17,7 +17,7 @@ const TARGET_H = 1.4;   // 코드 동물과 같은 키
 export const LOOK = {
   bear:    { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0xa8, 0x5f, 0x30], face: { ny: -0.085, nr: 0.04, nc: 0x2b1a14 } },
   rabbit:  { eye: { x: 0.09, y: 0.17, z: 0.19, r: 0.034 }, scarf: { y: -0.02, r: 0.17, t: 0.04 }, hole: [0xf2, 0xee, 0xe8], face: { ny: -0.07, nr: 0.028, nc: 0xe9758f } },
-  fox:     { eye: { x: 0.13, y: 0.29, z: 0.27, r: 0.045 }, scarf: { y: 0.02, r: 0.2, t: 0.05 }, hole: [0xe0, 0x8a, 0x3a], face: { ny: -0.115, nr: 0.034, nc: 0x1f1512 } },
+  fox:     { eye: { x: 0.13, y: 0.29, z: 0.27, r: 0.045 }, scarf: { y: 0.02, r: 0.2, t: 0.05 }, hole: [0xe0, 0x8a, 0x3a], face: { ny: -0.115, nr: 0.034, nc: 0x1f1512, muzzle: { w: 0.07, h: 0.05, l: 0.09, c: 0xf6d2a8 } } },
   panda:   { eye: { x: 0.12, y: 0.17, z: 0.25, r: 0.046 }, scarf: { y: -0.07, r: 0.2, t: 0.05 }, hole: [0xf2, 0xf2, 0xf2], whiteSmile: true, face: { ny: -0.08, nr: 0.04, nc: 0x1f1f1f } },
   penguin: { eye: { x: 0.118, y: 0.186, z: 0.25, r: 0.038 }, scarf: { y: -0.03, r: 0.2, t: 0.045 }, hole: [0x2a, 0x35, 0x60], face: { ny: -0.07, nr: 0.05, nc: 0xff9a1f, beak: true } },
   owl:     { eye: { x: 0.135, y: 0.27, z: 0.27, r: 0.046 }, scarf: { y: 0.0, r: 0.2, t: 0.045 },   hole: [0x6a, 0x3f, 0x2e], cap: { y: 0.46 }, face: { ny: -0.07, nr: 0.05, nc: 0xffb02e, beak: true } }
@@ -158,15 +158,26 @@ export function makeAnimal(kind, scarf = '#29b6f6') {
     beak.position.set(0, fy, faceZ + fr * 0.4);
     rig.add(beak);
   } else {
+    // 주둥이(여우처럼 앞으로 튀어나온 입): 타원 덩어리를 얼굴 앞에 붙이고 코·입은 그 끝에 붙인다
+    let push = 0;
+    if (fc.muzzle) {
+      const mz = fc.muzzle;
+      const mm = new THREE.MeshLambertMaterial({ color: mz.c, emissive: mz.c, emissiveIntensity: 0.45 });
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mm);
+      snout.scale.set(mz.w * H, mz.h * H, mz.l * H);
+      push = mz.l * H * 0.8;                                  // 얼굴 표면에서 튀어나오는 길이
+      snout.position.set(0, fy + fr * 0.2, faceZ - mz.l * H * 0.2 + 0);
+      rig.add(snout);
+    }
     const nose = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), flat(fc.nc));
     nose.scale.set(fr * 1.15, fr * 0.8, fr * 0.7);
-    nose.position.set(0, fy, faceZ - fr * 0.1);
+    nose.position.set(0, fy + fr * 0.2, faceZ - fr * 0.55 + push);
     rig.add(nose);
     const mouth = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 6, 14, Math.PI), flat(0x3a2418));
     mouth.scale.setScalar(fr * 0.9);
     mouth.rotation.z = Math.PI;                                          // 아래로 휜 웃는 입
     const mz = surfZ ? surfZ(0, fy - fr * 1.6) : null;
-    mouth.position.set(0, fy - fr * 1.5, (mz !== null ? mz : faceZ) + fr * 0.1);
+    mouth.position.set(0, fy - fr * 1.3, (mz !== null ? mz : faceZ) + fr * 0.1 + push * 0.55);
     rig.add(mouth);
   }
 
